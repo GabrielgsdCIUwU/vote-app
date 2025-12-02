@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Votación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .pulse-once {
+            animation: pulse 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
+<div class="container mx-auto px-4 py-8 max-w-7xl">
+    <header class="text-center mb-12 fade-in">
+        <h1 class="text-5xl font-bold text-gray-800 mb-3">Sistema de Votación</h1>
+        <p class="text-gray-600 text-lg">Elige tu favorito y vota</p>
+    </header>
+
+    <div id="loading" class="text-center py-20">
+        <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        <p class="mt-4 text-gray-600">Cargando opciones...</p>
+    </div>
+
+    <div id="opciones-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"
+         style="display: none;">
+    </div>
+
+    <div class="text-center">
+        <button onclick="mostrarResultados()"
+                class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-8 rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:scale-105">
+            Ver Resultados
+        </button>
+    </div>
+</div>
+
+<div id="modal-resultados" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto fade-in">
+        <div class="p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">Resultados de Votación</h2>
+                <button onclick="cerrarModal()" class="text-gray-500 hover:text-gray-700 text-3xl font-bold">&times;
+                </button>
+            </div>
+            <div id="resultados-content"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = '/api/votacion';
+    let opcionesVotacion = [];
+
+    // Cargar opciones al iniciar
+    async function cargarOpciones() {
+        try {
+            const response = await fetch(API_URL);
+            if (!response.ok) throw new Error('Error al cargar opciones');
+
+            opcionesVotacion = await response.json();
+            renderizarOpciones();
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('opciones-container').style.display = 'grid';
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById('loading').innerHTML = `
+          <p class="text-red-600 text-xl">Error al cargar las opciones de votación</p>
+          <button onclick="cargarOpciones()" class="mt-4 bg-purple-600 text-white px-6 py-2 rounded-lg">
+            Reintentar
+          </button>
+        `;
+        }
+    }
+
+    function renderizarOpciones() {
+        const container = document.getElementById('opciones-container');
+        container.innerHTML = opcionesVotacion.map(opcion => `
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+      <img src="${opcion.imageUrl}" alt="${opcion.name}" class="w-full h-48 object-cover">
+      <div class="p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-2">${opcion.name}</h3>
+        <p class="text-gray-600 mb-4">${opcion.description}</p>
+        <div class="flex items-center justify-between">
+          <div class="text-sm text-gray-500">
+            <span class="font-semibold text-purple-600 text-lg" id="votos-${opcion.id}">${opcion.votes}</span> votos
+          </div>
+          <button
+            onclick="votar(${opcion.id})"
+            class="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold py-2 px-6 rounded-lg shadow-md transition-all duration-300 hover:shadow-lg">
+            Votar
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+    }
+
+    async function votar(id) {
+        try {
+            const response = await fetch(`${API_URL}/${id}/votar`, {
+                method: 'POST'
+            });
+
+            if (!response.ok) throw new Error('Error al registrar voto');
+
+            const opcionActualizada = await response.json();
+
+            const index = opcionesVotacion.findIndex(o => o.id === id);
+            if (index !== -1) {
+                opcionesVotacion[index] = opcionActualizada;
+            }
+
+            const votosElement = document.getElementById(`votos-${id}`);
+            votosElement.textContent = opcionActualizada.votes;
+            votosElement.classList.add('pulse-once');
+            setTimeout(() => votosElement.classList.remove('pulse-once'), 300);
+
+            mostrarNotificacion('¡Voto registrado exitosamente!');
+        } catch (error) {
+            console.error('Error:', error);
+            mostrarNotificacion('Error al registrar el voto', true);
+        }
+    }
+
+    function mostrarNotificacion(mensaje, esError = false) {
+        const notificacion = document.createElement('div');
+        notificacion.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white font-semibold fade-in z-50 ${esError ? 'bg-red-500' : 'bg-green-500'}`;
+        notificacion.textContent = mensaje;
+        document.body.appendChild(notificacion);
+
+        setTimeout(() => {
+            notificacion.style.opacity = '0';
+            notificacion.style.transform = 'translateY(-10px)';
+            notificacion.style.transition = 'all 0.3s ease-out';
+            setTimeout(() => notificacion.remove(), 300);
+        }, 2000);
+    }
+
+    async function mostrarResultados() {
+        try {
+            const response = await fetch(API_URL);
+            if (!response.ok) throw new Error('Error al cargar resultados');
+
+            opcionesVotacion = await response.json();
+
+            const totalVotos = opcionesVotacion.reduce((sum, op) => sum + op.votos, 0);
+            const opcionesOrdenadas = [...opcionesVotacion].sort((a, b) => b.votos - a.votos);
+
+            const resultadosHTML = `
+          <div class="mb-6 text-center">
+            <p class="text-xl text-gray-600">Total de votos: <span class="font-bold text-purple-600">${totalVotos}</span></p>
+          </div>
+          <div class="space-y-4">
+            ${opcionesOrdenadas.map((opcion, index) => {
+                const porcentaje = totalVotos > 0 ? ((opcion.votos / totalVotos) * 100).toFixed(1) : 0;
+                return `
+                <div class="bg-gray-50 p-4 rounded-lg">
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="font-semibold text-gray-800">${index + 1}. ${opcion.nombre}</span>
+                    <span class="text-purple-600 font-bold">${opcion.votos} votos (${porcentaje}%)</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+                    <div class="bg-gradient-to-r from-purple-600 to-blue-600 h-4 rounded-full transition-all duration-500" style="width: ${porcentaje}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+            document.getElementById('resultados-content').innerHTML = resultadosHTML;
+            document.getElementById('modal-resultados').classList.remove('hidden');
+            document.getElementById('modal-resultados').classList.add('flex');
+        } catch (error) {
+            console.error('Error:', error);
+            mostrarNotificacion('Error al cargar los resultados', true);
+        }
+    }
+
+    function cerrarModal() {
+        document.getElementById('modal-resultados').classList.add('hidden');
+        document.getElementById('modal-resultados').classList.remove('flex');
+    }
+
+    // Cargar opciones al iniciar la página
+    cargarOpciones();
+</script>
+</body>
+</html>
