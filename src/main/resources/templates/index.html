@@ -169,8 +169,8 @@
 
             opcionesVotacion = await response.json();
 
-            const totalVotos = opcionesVotacion.reduce((sum, op) => sum + op.votos, 0);
-            const opcionesOrdenadas = [...opcionesVotacion].sort((a, b) => b.votos - a.votos);
+            const totalVotos = opcionesVotacion.reduce((sum, op) => sum + op.votes, 0);
+            const opcionesOrdenadas = [...opcionesVotacion].sort((a, b) => b.votes - a.votes);
 
             const resultadosHTML = `
           <div class="mb-6 text-center">
@@ -178,12 +178,12 @@
           </div>
           <div class="space-y-4">
             ${opcionesOrdenadas.map((opcion, index) => {
-                const porcentaje = totalVotos > 0 ? ((opcion.votos / totalVotos) * 100).toFixed(1) : 0;
+                const porcentaje = totalVotos > 0 ? ((opcion.votes / totalVotos) * 100).toFixed(1) : 0;
                 return `
                 <div class="bg-gray-50 p-4 rounded-lg">
                   <div class="flex justify-between items-center mb-2">
-                    <span class="font-semibold text-gray-800">${index + 1}. ${opcion.nombre}</span>
-                    <span class="text-purple-600 font-bold">${opcion.votos} votos (${porcentaje}%)</span>
+                    <span class="font-semibold text-gray-800">${index + 1}. ${opcion.name}</span>
+                    <span class="text-purple-600 font-bold">${opcion.votes} votos (${porcentaje}%)</span>
                   </div>
                   <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
                     <div class="bg-gradient-to-r from-purple-600 to-blue-600 h-4 rounded-full transition-all duration-500" style="width: ${porcentaje}%"></div>

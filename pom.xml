@@ -79,6 +79,11 @@
             <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
+         <!-- Added Spring Security -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

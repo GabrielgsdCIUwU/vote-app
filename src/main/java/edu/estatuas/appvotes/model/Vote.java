@@ -2,6 +2,8 @@ package edu.estatuas.appvotes.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "vote")
 public class Vote {
@@ -11,24 +13,22 @@ public class Vote {
     private Long id;
 
     @Column(nullable = false)
-    private String name;
-
-    @Column(length = 500)
-    private String description;
+    private String email;
 
     @Column(nullable = false)
-    private String imageUrl;
+    private Long optionId;
 
     @Column(nullable = false)
-    private Integer votes = 0;
+    private LocalDateTime voteDate;
     public Vote() {
-    }
-    public Vote(String name, String description, String imageUrl) {
-        this.name = name;
-        this.description = description;
-        this.imageUrl = imageUrl;
+        this.voteDate = LocalDateTime.now();
     }
 
+    public  Vote(String email, Long optionId) {
+        this.email = email;
+        this.optionId = optionId;
+        this.voteDate = LocalDateTime.now();
+    }
 
     public Long getId() {
         return id;
@@ -38,39 +38,27 @@ public class Vote {
         this.id = id;
     }
 
-    public String getName() {
-        return name;
+    public String getEmail() {
+        return email;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
-    public String getDescription() {
-        return description;
+    public Long getOptionId() {
+        return optionId;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
+    public void setOptionId(Long optionId) {
+        this.optionId = optionId;
     }
 
-    public String getImageUrl() {
-        return imageUrl;
+    public LocalDateTime getVoteDate() {
+        return voteDate;
     }
 
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
-    }
-
-    public Integer getVotes() {
-        return votes;
-    }
-
-    public void setVotes(Integer votes) {
-        this.votes = votes;
-    }
-
-    public void incrementVotes() {
-        this.votes++;
+    public void setVoteDate(LocalDateTime voteDate) {
+        this.voteDate = voteDate;
     }
 }
